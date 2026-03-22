@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Weekly code review — summarizes recent commits in a repository.
 
+Configuration: copy ``.env.example`` to ``.env`` (``CODE_REVIEW_REPO_PATH``, ``JARVIS_MODEL``, …).
+
 Run manually::
 
-    uv run python examples/scheduled_ops/code_review.py --repo-path /path/to/repo
+    uv run python code_review.py --repo-path /path/to/repo
 
 Or register as a scheduled task::
 
@@ -16,31 +18,37 @@ from datetime import datetime, timezone
 
 import click
 
+import env_loader  # noqa: F401 — loads `.env` before Click / Jarvis
+
 
 @click.command()
 @click.option(
     "--repo-path",
+    envvar="CODE_REVIEW_REPO_PATH",
     default=".",
     show_default=True,
-    help="Path to the git repository to review.",
+    help="Path to the git repository. Env: CODE_REVIEW_REPO_PATH.",
 )
 @click.option(
     "--days",
+    envvar="CODE_REVIEW_DAYS",
     default=7,
     show_default=True,
     type=int,
-    help="Number of days of commit history to review.",
+    help="Days of commit history to review. Env: CODE_REVIEW_DAYS.",
 )
 @click.option(
     "--model",
+    envvar="JARVIS_MODEL",
     default=None,
-    help="Model to use for generation (e.g. qwen3:8b).",
+    help="Model to use (e.g. qwen3:8b). Env: JARVIS_MODEL.",
 )
 @click.option(
     "--engine",
     "engine_key",
+    envvar="JARVIS_ENGINE",
     default=None,
-    help="Engine backend to use (e.g. ollama, vllm).",
+    help="Engine backend (e.g. ollama). Env: JARVIS_ENGINE.",
 )
 def main(repo_path: str, days: int, model: str | None, engine_key: str | None) -> None:
     """Review recent commits and produce a summary report."""

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Daily news digest — searches for and summarizes top stories on chosen topics.
 
+Configuration: copy ``.env.example`` to ``.env`` and set ``DIGEST_TOPICS``, ``JARVIS_MODEL``, etc.
+
 Run manually::
 
-    uv run python examples/scheduled_ops/daily_digest.py --topics "AI,robotics"
+    uv run python daily_digest.py --topics "AI,robotics"
 
 Or register as a scheduled task::
 
@@ -16,24 +18,29 @@ from datetime import datetime, timezone
 
 import click
 
+import env_loader  # noqa: F401 — loads `.env` before Click / Jarvis
+
 
 @click.command()
 @click.option(
     "--topics",
+    envvar="DIGEST_TOPICS",
     default="AI,tech",
     show_default=True,
-    help="Comma-separated list of topics to include in the digest.",
+    help="Comma-separated list of topics (override env DIGEST_TOPICS).",
 )
 @click.option(
     "--model",
+    envvar="JARVIS_MODEL",
     default=None,
-    help="Model to use for generation (e.g. qwen3:8b).",
+    help="Model to use (e.g. qwen3:8b). Env: JARVIS_MODEL.",
 )
 @click.option(
     "--engine",
     "engine_key",
+    envvar="JARVIS_ENGINE",
     default=None,
-    help="Engine backend to use (e.g. ollama, vllm).",
+    help="Engine backend (e.g. ollama). Env: JARVIS_ENGINE.",
 )
 def main(topics: str, model: str | None, engine_key: str | None) -> None:
     """Generate a morning news digest for the given topics."""

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Gym schedule checker — looks up gym hours and class availability.
 
+Configuration: copy ``.env.example`` to ``.env`` (``GYM_NAME``, ``JARVIS_MODEL``, …).
+
 Run manually::
 
-    uv run python examples/scheduled_ops/gym_scheduler.py --gym "24 Hour Fitness"
+    uv run python gym_scheduler.py --gym "24 Hour Fitness"
 
 Or register as a scheduled task::
 
@@ -15,28 +17,34 @@ register itself as a recurring task.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 
 import click
+
+import env_loader  # noqa: F401 — loads `.env` before Click / Jarvis
 
 
 @click.command()
 @click.option(
     "--gym",
+    envvar="GYM_NAME",
     default="Local Gym",
     show_default=True,
-    help="Name of the gym to check schedules for.",
+    help="Gym name to search for. Env: GYM_NAME.",
 )
 @click.option(
     "--model",
+    envvar="JARVIS_MODEL",
     default=None,
-    help="Model to use for generation (e.g. qwen3:8b).",
+    help="Model to use (e.g. qwen3:8b). Env: JARVIS_MODEL.",
 )
 @click.option(
     "--engine",
     "engine_key",
+    envvar="JARVIS_ENGINE",
     default=None,
-    help="Engine backend to use (e.g. ollama, vllm).",
+    help="Engine backend (e.g. ollama). Env: JARVIS_ENGINE.",
 )
 @click.option(
     "--register/--no-register",
@@ -51,12 +59,10 @@ def main(
     register: bool,
 ) -> None:
     """Check gym schedules and class availability."""
-    # -- Optional: register as a scheduled task via the scheduler API ----------
     if register:
         _register_task(gym)
         return
 
-    # -- Run the gym schedule check --------------------------------------------
     today = datetime.now(timezone.utc).strftime("%A, %Y-%m-%d")
     prompt = (
         f"Today is {today}. Search for the current schedule and class "
@@ -108,6 +114,10 @@ def main(
 
 def _register_task(gym: str) -> None:
     """Register this script as a recurring scheduled task."""
+    cron = os.environ.get("SCHEDULER_GYM_CRON", "0 6 * * 1,3,5")
+    agent = os.environ.get("SCHEDULER_GYM_AGENT", "orchestrator")
+    tools = os.environ.get("SCHEDULER_GYM_TOOLS", "web_search,think")
+
     try:
         from openjarvis.scheduler import TaskScheduler
         from openjarvis.scheduler.store import SchedulerStore
@@ -117,12 +127,12 @@ def _register_task(gym: str) -> None:
         task = scheduler.create_task(
             prompt=f"Check gym schedule for '{gym}'",
             schedule_type="cron",
-            schedule_value="0 6 * * 1,3,5",
-            agent="orchestrator",
-            tools="web_search,think",
+            schedule_value=cron,
+            agent=agent,
+            tools=tools,
         )
         click.echo(f"Registered scheduled task: {task.id}")
-        click.echo("  Schedule: MWF at 6:00 AM UTC")
+        click.echo(f"  Schedule (cron): {cron}")
         click.echo(f"  Next run: {task.next_run}")
         click.echo(
             "\nStart the scheduler daemon to execute tasks automatically:\n"

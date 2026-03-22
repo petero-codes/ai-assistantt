@@ -2,6 +2,38 @@
 
 This tutorial demonstrates how to use OpenJarvis to run **autonomous scheduled agents** that perform recurring personal tasks on a cron-like schedule.
 
+Repository: [petero-codes/ai-assistantt](https://github.com/petero-codes/ai-assistantt)
+
+## Environment variables (`.env`)
+
+Secrets and defaults should **not** be hardcoded. Copy the example file and edit:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Used by | Purpose |
+|----------|---------|---------|
+| `JARVIS_MODEL` | all scripts | LLM id (e.g. `qwen3:8b`) |
+| `JARVIS_ENGINE` | all scripts | Backend (e.g. `ollama`) |
+| `TAVILY_API_KEY` | optional | If your OpenJarvis `web_search` uses Tavily |
+| `DIGEST_TOPICS` | `daily_digest.py` | Default comma-separated topics |
+| `CODE_REVIEW_REPO_PATH` | `code_review.py` | Default git repo path |
+| `CODE_REVIEW_DAYS` | `code_review.py` | Default review window |
+| `GYM_NAME` | `gym_scheduler.py` | Default gym name |
+| `SCHEDULER_GYM_CRON` | `gym_scheduler.py --register` | Cron expression |
+| `SCHEDULER_GYM_AGENT` | `gym_scheduler.py --register` | Agent name |
+| `SCHEDULER_GYM_TOOLS` | `gym_scheduler.py --register` | Comma-separated tools |
+
+Scripts load `.env` automatically via `env_loader.py`. CLI flags override env vars when both are set.
+
+## Install
+
+```bash
+pip install -r requirements.txt
+# plus your OpenJarvis install (e.g. pip install openjarvis or project-specific)
+```
+
 ## What This Demonstrates
 
 - Using the `Jarvis` SDK with different agent types (`orchestrator`, `native_react`) and tool sets
@@ -23,19 +55,19 @@ This tutorial demonstrates how to use OpenJarvis to run **autonomous scheduled a
 
 ```bash
 # News digest for AI and robotics
-uv run python examples/scheduled_ops/daily_digest.py --topics "AI,robotics"
+uv run python daily_digest.py --topics "AI,robotics"
 
 # Code review of the current repo (last 7 days)
-uv run python examples/scheduled_ops/code_review.py --repo-path .
+uv run python code_review.py --repo-path .
 
 # Gym schedule check
-uv run python examples/scheduled_ops/gym_scheduler.py --gym "24 Hour Fitness"
+uv run python gym_scheduler.py --gym "24 Hour Fitness"
 ```
 
-All scripts accept `--model` and `--engine` flags to select a specific model or backend:
+All scripts accept `--model` and `--engine` flags (or set `JARVIS_MODEL` / `JARVIS_ENGINE` in `.env`):
 
 ```bash
-uv run python examples/scheduled_ops/daily_digest.py \
+uv run python daily_digest.py \
     --model qwen3:8b --engine ollama --topics "AI,finance"
 ```
 
@@ -82,7 +114,7 @@ You can point your own tooling or a custom loader at this file to register tasks
 The `gym_scheduler.py` script includes a `--register` flag that demonstrates programmatic task registration:
 
 ```bash
-uv run python examples/scheduled_ops/gym_scheduler.py --register --gym "Planet Fitness"
+uv run python gym_scheduler.py --register --gym "Planet Fitness"
 ```
 
 This uses `TaskScheduler` and `SchedulerStore` directly:
@@ -109,21 +141,18 @@ To send results to a Slack channel (or any other supported channel), pipe the ou
 
 ```bash
 # Pipe output to a channel
-uv run python examples/scheduled_ops/daily_digest.py | jarvis channel send slack
-
-# Or add channel output inside the script:
-# from openjarvis.channels import ChannelRegistry
-# channel = ChannelRegistry.create("slack", webhook_url="https://hooks.slack.com/...")
-# channel.send(response)
+uv run python daily_digest.py | jarvis channel send slack
 ```
+
+Use a **webhook URL from environment** (e.g. `SLACK_WEBHOOK_URL` in `.env`) if you extend scripts — do not commit webhooks.
 
 See `jarvis channel list` for all available channels.
 
 ## Customization Tips
 
-- **Change topics**: Use `--topics "finance,healthcare,sports"` for different digest subjects.
-- **Review window**: Use `--days 14` with `code_review.py` for a two-week review cycle.
+- **Change topics**: Use `--topics "finance,healthcare,sports"` or set `DIGEST_TOPICS` in `.env`.
+- **Review window**: Use `--days 14` with `code_review.py` or `CODE_REVIEW_DAYS` in `.env`.
 - **Different agents**: Swap `orchestrator` for `native_react` (or vice versa) in the scripts to compare agent behavior.
 - **Add tools**: Extend the `tools` list in any script (e.g., add `"calculator"` or `"file_write"` for saving reports to disk).
-- **Model selection**: Use `--model` to target a specific model, or let OpenJarvis auto-select from what is available.
+- **Model selection**: Use `--model`, `JARVIS_MODEL`, or let OpenJarvis auto-select from what is available.
 - **Cron expressions**: Standard five-field cron syntax is supported. Install `croniter` for full expression parsing; without it, basic hour/minute patterns still work.

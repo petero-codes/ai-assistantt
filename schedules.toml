@@ -1,3 +1,6 @@
+# Schedule definitions for loaders / documentation.
+# Per-machine topics, repo paths, and API keys belong in `.env` (see `.env.example`), not in this file.
+
 [schedules]
 
 [schedules.daily_digest]
